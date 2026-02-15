@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>حلة Zone</title>
+  <style>
+    :root{
+      --primary:#0B1F3A;   /* أزرق غامق */
+      --secondary:#2E8BFF; /* أزرق فاتح */
+      --white:#ffffff;
+      --shadow: 0 10px 28px rgba(0,0,0,.35);
+      --radius: 18px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, "Noto Kufi Arabic", "Noto Sans Arabic", sans-serif;
+      background: radial-gradient(1200px 800px at 20% 0%, rgba(46,139,255,.25), transparent 55%),
+                  radial-gradient(1200px 800px at 80% 20%, rgba(46,139,255,.18), transparent 60%),
+                  var(--primary);
+      color:var(--white);
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+    }
+    .app{
+      width:min(920px, 100%);
+      background: rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.12);
+      border-radius: 26px;
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    header{
+      padding:18px 18px 14px;
+      display:flex;
+      gap:12px;
+      align-items:center;
+      justify-content:space-between;
+      flex-wrap:wrap;
+      background: linear-gradient(90deg, rgba(46,139,255,.18), rgba(255,255,255,0));
+      border-bottom:1px solid rgba(255,255,255,.10);
+    }
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{
+      width:44px;height:44px;border-radius:14px;
+      background: rgba(46,139,255,.22);
+      border:1px solid rgba(46,139,255,.45);
+      display:flex;align-items:center;justify-content:center;
+      font-weight:800;letter-spacing:.5px;
+      box-shadow: 0 8px 18px rgba(0,0,0,.25);
+    }
+    .title{line-height:1.1}
+    .title h1{margin:0;font-size:22px;font-weight:900}
+    .title p{margin:3px 0 0;opacity:.8;font-size:12px}
+
+    .controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    .chip{
+      display:flex;align-items:center;gap:10px;
+      padding:10px 12px;
+      background: rgba(255,255,255,.07);
+      border:1px solid rgba(255,255,255,.12);
+      border-radius:999px;
+      font-weight:700;
+    }
+    .chip strong{font-variant-numeric: tabular-nums}
+    button{
+      appearance:none;border:0;cursor:pointer;
+      color:var(--white);font-weight:900;
+      padding:10px 14px;border-radius:999px;
+      transition: transform .08s ease, opacity .15s ease;
+      display:inline-flex;align-items:center;gap:8px;
+      user-select:none;
+    }
+    button:active{transform: translateY(1px) scale(.99)}
+    .btn-start{background:var(--secondary);box-shadow:0 10px 22px rgba(46,139,255,.28)}
+    .btn-restart{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.18)}
+    button:disabled{opacity:.55;cursor:not-allowed}
+
+    main{padding:18px}
+    .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+    .card{position:relative;width:100%;aspect-ratio:1/1;border-radius:var(--radius);perspective:1000px}
+    .inner{
+      position:absolute;inset:0;border-radius:var(--radius);
+      transform-style:preserve-3d;transition:transform .32s ease;
+      box-shadow:0 10px 24px rgba(0,0,0,.25)
+    }
+    .card.flipped .inner{transform:rotateY(180deg)}
+    .face{
+      position:absolute;inset:0;border-radius:var(--radius);
+      backface-visibility:hidden;overflow:hidden;
+      display:flex;align-items:center;justify-content:center
+    }
+    .front{
+      background: rgba(255,255,255,.08);
+      border:1px solid rgba(255,255,255,.14);
+      transform: rotateY(180deg);
+      padding:10px;
+    }
+    .front img{
+      width:100%;height:100%;
+      object-fit: contain; /* بدون قص */
+      filter: drop-shadow(0 8px 14px rgba(0,0,0,.22));
+    }
+    .back{
+      background: linear-gradient(180deg, rgba(46,139,255,.28), rgba(255,255,255,.06));
+      border:1px solid rgba(46,139,255,.35);
+      user-select:none;
+    }
+    .back .backmark{
+      width:86%;height:86%;
+      border-radius: calc(var(--radius) - 4px);
+      background: rgba(11,31,58,.55);
+      border:1px solid rgba(255,255,255,.14);
+      display:flex;align-items:center;justify-content:center;
+      font-weight:1000;text-align:center;padding:10px;line-height:1.2;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.06);
+    }
+    .back .hz{font-size:18px;letter-spacing:.3px}
+    .back .zone{font-size:22px;color:var(--secondary);margin-top:6px}
+
+    .card.matched .inner{
+      box-shadow: 0 0 0 2px rgba(46,139,255,.65), 0 14px 30px rgba(46,139,255,.18);
+    }
+
+    .hint{margin-top:14px;opacity:.8;font-size:12px;text-align:center}
+
+    .modal{
+      position:fixed;inset:0;background:rgba(0,0,0,.55);
+      display:none;align-items:center;justify-content:center;padding:20px
+    }
+    .modal.show{display:flex}
+    .modal-card{
+      width:min(520px,100%);
+      background: rgba(11,31,58,.92);
+      border:1px solid rgba(255,255,255,.14);
+      border-radius:22px;
+      box-shadow:0 18px 44px rgba(0,0,0,.5);
+      padding:18px 18px 16px;
+      text-align:center;
+    }
+    .modal-card h2{margin:2px 0 6px;font-size:22px;font-weight:1000}
+    .small{opacity:.75;font-size:12px;margin-top:4px}
+    .stats{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:12px 0 14px}
+    .stat{
+      min-width:150px;padding:10px 12px;border-radius:16px;
+      background: rgba(255,255,255,.08);
+      border:1px solid rgba(255,255,255,.12);
+    }
+    label{display:block;font-size:12px;opacity:.75;margin-bottom:4px}
+    .v{font-size:18px;font-weight:1000;font-variant-numeric:tabular-nums}
+    .modal-actions{display:flex;gap:10px;justify-content:center;margin-top:8px;flex-wrap:wrap}
+    .modal-actions .btn-start{padding:10px 16px}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="logo">HZ</div>
+        <div class="title">
+          <h1>حلة <span style="color:var(--secondary)">Zone</span></h1>
+          <p>Memory Game — 8 أزواج (صعب)</p>
+        </div>
+      </div>
+      <div class="controls">
+        <div class="chip" title="الوقت">
+          <span>⏱️ الوقت</span>
+          <strong id="timer">00:00</strong>
+        </div>
+        <button class="btn-start" id="startBtn">ابدأ</button>
+        <button class="btn-restart" id="restartBtn" disabled>إعادة</button>
+      </div>
+    </header>
+
+    <main>
+      <div class="grid" id="grid" aria-label="لعبة الذاكرة"></div>
+      <div class="hint">اقلب بطاقتين… إذا تطابقوا بيضلّوا مفتوحين. إذا لا، بيرجعوا بعد ثانية.</div>
+    </main>
+  </div>
+
+  <div class="modal" id="winModal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h2>🎉 مبروك! فزت</h2>
+      <div class="small">النتيجة مبنية على الوقت والمحاولات (بدون عرض المحاولات)</div>
+      <div class="stats">
+        <div class="stat">
+          <label>الوقت</label>
+          <div class="v" id="finalTime">00:00</div>
+        </div>
+        <div class="stat">
+          <label>Score</label>
+          <div class="v" id="finalScore">0</div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-start" id="playAgainBtn">إعادة اللعب</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 8 صور فقط — وسيتم استخدام نفس الملف للصورتين (بدون نسخ الملف)
+    const IMAGES = [
+      "assets/img1.jpeg",
+      "assets/img2.jpeg",
+      "assets/img3.jpeg",
+      "assets/img4.jpeg",
+      "assets/img5.jpeg",
+      "assets/img6.jpeg",
+      "assets/img7.jpeg",
+      "assets/img8.jpeg",
+    ];
+
+    const gridEl = document.getElementById("grid");
+    const timerEl = document.getElementById("timer");
+    const startBtn = document.getElementById("startBtn");
+    const restartBtn = document.getElementById("restartBtn");
+
+    const winModal = document.getElementById("winModal");
+    const finalTimeEl = document.getElementById("finalTime");
+    const finalScoreEl = document.getElementById("finalScore");
+    const playAgainBtn = document.getElementById("playAgainBtn");
+
+    let deck = [];
+    let firstPick = null;
+    let secondPick = null;
+    let lock = false;
+    let matchedPairs = 0;
+
+    let started = false;
+    let startTime = null;
+    let timerId = null;
+    let elapsedSec = 0;
+
+    let moves = 0;
+
+    function shuffle(arr){
+      for(let i = arr.length - 1; i > 0; i--){
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function pad2(n){ return String(n).padStart(2, "0"); }
+    function formatTime(totalSec){
+      const m = Math.floor(totalSec / 60);
+      const s = totalSec % 60;
+      return `${pad2(m)}:${pad2(s)}`;
+    }
+
+    function setTimer(sec){ timerEl.textContent = formatTime(sec); }
+
+    function startTimer(){
+      if(timerId) clearInterval(timerId);
+      startTime = Date.now();
+      timerId = setInterval(() => {
+        elapsedSec = Math.floor((Date.now() - startTime) / 1000);
+        setTimer(elapsedSec);
+      }, 200);
+    }
+
+    function stopTimer(){
+      if(timerId) clearInterval(timerId);
+      timerId = null;
+    }
+
+    function calcScore(seconds, moves){
+      const raw = 1000 - (seconds * 8) - (moves * 15);
+      return Math.max(0, raw);
+    }
+
+    function closeModal(){ winModal.classList.remove("show"); }
+    function openModal(score){
+      finalTimeEl.textContent = formatTime(elapsedSec);
+      finalScoreEl.textContent = score;
+      winModal.classList.add("show");
+    }
+
+    function buildDeck(){
+      const pairs = IMAGES.flatMap((src, idx) => ([
+        { pairKey: idx, src },
+        { pairKey: idx, src },
+      ]));
+      deck = shuffle(pairs);
+    }
+
+    function render(){
+      gridEl.innerHTML = "";
+      deck.forEach((card, index) => {
+        const el = document.createElement("button");
+        el.className = "card";
+        el.type = "button";
+        el.setAttribute("data-index", index);
+        el.setAttribute("aria-label", "بطاقة");
+        el.disabled = !started;
+
+        el.innerHTML = `
+          <div class="inner">
+            <div class="face back">
+              <div class="backmark">
+                <div>
+                  <div class="hz">حلة</div>
+                  <div class="zone">Zone</div>
+                </div>
+              </div>
+            </div>
+            <div class="face front">
+              <img alt="card" src="${card.src}" loading="lazy" />
+            </div>
+          </div>
+        `;
+
+        el.addEventListener("click", onCardClick);
+        gridEl.appendChild(el);
+      });
+    }
+
+    function resetGame(){
+      firstPick = null;
+      secondPick = null;
+      lock = false;
+      matchedPairs = 0;
+      moves = 0;
+
+      started = false;
+      elapsedSec = 0;
+      setTimer(0);
+      stopTimer();
+      closeModal();
+
+      buildDeck();
+      render();
+
+      startBtn.disabled = false;
+      restartBtn.disabled = true;
+    }
+
+    function startGame(){
+      if(started) return;
+      started = true;
+
+      [...gridEl.children].forEach(btn => btn.disabled = false);
+
+      startBtn.disabled = true;
+      restartBtn.disabled = false;
+
+      startTimer();
+    }
+
+    function getCardElByIndex(i){
+      return gridEl.querySelector(`.card[data-index="${i}"]`);
+    }
+
+    function flipCard(i){ getCardElByIndex(i).classList.add("flipped"); }
+    function unflipCard(i){ getCardElByIndex(i).classList.remove("flipped"); }
+    function markMatched(i){
+      const b = getCardElByIndex(i);
+      b.classList.add("matched");
+      b.disabled = true;
+    }
+
+    function onCardClick(e){
+      if(lock || !started) return;
+
+      const btn = e.currentTarget;
+      const index = Number(btn.getAttribute("data-index"));
+      if(btn.classList.contains("matched") || btn.classList.contains("flipped")) return;
+
+      flipCard(index);
+
+      if(firstPick === null){
+        firstPick = index;
+        return;
+      }
+
+      secondPick = index;
+      moves += 1;
+      lock = true;
+
+      const a = deck[firstPick];
+      const b = deck[secondPick];
+
+      if(a.pairKey === b.pairKey){
+        setTimeout(() => {
+          markMatched(firstPick);
+          markMatched(secondPick);
+          matchedPairs += 1;
+          firstPick = null;
+          secondPick = null;
+          lock = false;
+
+          if(matchedPairs === 8){
+            stopTimer();
+            openModal(calcScore(elapsedSec, moves));
+          }
+        }, 220);
+      } else {
+        setTimeout(() => {
+          unflipCard(firstPick);
+          unflipCard(secondPick);
+          firstPick = null;
+          secondPick = null;
+          lock = false;
+        }, 950);
+      }
+    }
+
+    startBtn.addEventListener("click", startGame);
+    restartBtn.addEventListener("click", resetGame);
+    playAgainBtn.addEventListener("click", () => { resetGame(); startGame(); });
+
+    resetGame();
+  </script>
+</body>
+</html>
